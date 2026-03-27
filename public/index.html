@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Content Planner</title>
+  <style>
+    :root {
+      --primary: #2B5797;
+      --primary-light: #3a6db5;
+      --accent: #E8913A;
+      --bg: #f8f9fb;
+      --card: #ffffff;
+      --text: #1a1a2e;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #10b981;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+    header {
+      text-align: center;
+      padding: 3rem 1rem 2rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      margin-bottom: 2rem;
+    }
+
+    header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+    header p { opacity: 0.9; font-size: 1.1rem; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    label .hint {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    input, textarea, select {
+      padding: 0.75rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      background: white;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(43, 87, 151, 0.1);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .platform-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .platform-option:hover { border-color: var(--primary-light); }
+
+    .platform-option.selected {
+      border-color: var(--primary);
+      background: rgba(43, 87, 151, 0.05);
+    }
+
+    .platform-option input { display: none; }
+    .platform-option .icon { font-size: 1.2rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.875rem 2rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-download {
+      background: var(--success);
+      color: white;
+      padding: 0.75rem 1.5rem;
+    }
+
+    .btn-download:hover { opacity: 0.9; }
+
+    /* Loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    .loading.active { display: block; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading p { color: var(--text-muted); font-size: 1.1rem; }
+
+    /* Results */
+    #results { display: none; }
+    #results.active { display: block; }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .pillars {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .pillar-tag {
+      padding: 0.4rem 0.8rem;
+      background: rgba(43, 87, 151, 0.08);
+      color: var(--primary);
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .posts-grid { display: flex; flex-direction: column; gap: 1rem; }
+
+    .post-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .post-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .post-day { font-weight: 700; font-size: 0.95rem; }
+    .post-time { color: var(--text-muted); font-size: 0.85rem; }
+
+    .badge {
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .badge-platform {
+      background: var(--primary);
+      color: white;
+    }
+
+    .badge-format {
+      background: var(--accent);
+      color: white;
+    }
+
+    .badge-pillar {
+      background: rgba(43, 87, 151, 0.1);
+      color: var(--primary);
+    }
+
+    .post-body { padding: 1.25rem 1.5rem; }
+
+    .post-section { margin-bottom: 1rem; }
+    .post-section:last-child { margin-bottom: 0; }
+
+    .post-section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .post-hook {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .post-beschrijving { color: var(--text); }
+    .post-cta { color: var(--accent); font-weight: 500; }
+
+    .post-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .post-meta-item .post-section-label { margin-bottom: 0.35rem; }
+
+    /* Error */
+    .error-msg {
+      display: none;
+      background: #fef2f2;
+      color: #dc2626;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    .error-msg.active { display: block; }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .post-meta { grid-template-columns: 1fr; }
+      .container { padding: 1rem; }
+      header { padding: 2rem 1rem; }
+      header h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Social Content Planner</h1>
+    <p>Genereer een complete weekplanning met AI-gestuurde content</p>
+  </header>
+
+  <div class="container">
+    <!-- INPUT FORM -->
+    <form id="plannerForm" class="card">
+      <h2>Vertel over je project</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Activiteit / Merknaam <span class="hint">*</span></label>
+          <input type="text" id="activiteit" placeholder="Bijv. Coaching praktijk, Bakkerij, Yoga studio..." required>
+        </div>
+
+        <div class="form-group">
+          <label>Thema / Niche <span class="hint">*</span></label>
+          <input type="text" id="thema" placeholder="Bijv. Persoonlijke groei, Duurzaam ondernemen..." required>
+        </div>
+
+        <div class="form-group full">
+          <label>Jouw "Why" <span class="hint">— Waarom doe je wat je doet?</span></label>
+          <textarea id="why" placeholder="Bijv. Ik geloof dat iedereen de kracht heeft om te groeien. Ik help mensen hun potentieel te ontdekken..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Week <span class="hint">— Voor welke week?</span></label>
+          <input type="text" id="week" placeholder="Bijv. 30 maart - 4 april 2026" value="">
+        </div>
+
+        <div class="form-group">
+          <label>Tone of Voice</label>
+          <select id="tone">
+            <option value="empathisch">Empathisch & Warm</option>
+            <option value="professioneel">Professioneel & Zakelijk</option>
+            <option value="casual">Casual & Toegankelijk</option>
+            <option value="inspirerend">Inspirerend & Motiverend</option>
+            <option value="educatief">Educatief & Informatief</option>
+            <option value="bold">Bold & Provocerend</option>
+            <option value="humoristisch">Humoristisch & Speels</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>Platformen <span class="hint">* — Selecteer minstens 1</span></label>
+          <div class="platform-grid">
+            <label class="platform-option selected">
+              <input type="checkbox" name="platform" value="Instagram" checked>
+              <span class="icon">📸</span> Instagram
+            </label>
+            <label class="platform-option selected">
+              <input type="checkbox" name="platform" value="LinkedIn" checked>
+              <span class="icon">💼</span> LinkedIn
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="TikTok">
+              <span class="icon">🎵</span> TikTok
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="Facebook">
+              <span class="icon">👥</span> Facebook
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="X (Twitter)">
+              <span class="icon">✖️</span> X / Twitter
+            </label>
+            <label class="platform-option">
+              <input type="checkbox" name="platform" value="YouTube">
+              <span class="icon">▶️</span> YouTube
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submitBtn">
+        Genereer Weekplanning
+      </button>
+
+      <div class="error-msg" id="errorMsg"></div>
+    </form>
+
+    <!-- LOADING -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Je weekplanning wordt gegenereerd...</p>
+      <p style="font-size: 0.9rem; margin-top: 0.5rem; color: #9ca3af;">Dit duurt 15-30 seconden</p>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results">
+      <div class="card">
+        <div class="results-header">
+          <h2 id="resultsTitle">Weekplanning</h2>
+          <button class="btn btn-download" id="downloadBtn">
+            📥 Download Excel
+          </button>
+        </div>
+
+        <div class="pillars" id="pillars"></div>
+        <div class="posts-grid" id="postsGrid"></div>
+      </div>
+
+      <div style="text-align: center; margin-top: 1rem;">
+        <button class="btn btn-primary" style="width: auto; padding: 0.75rem 2rem;" onclick="resetForm()">
+          Nieuwe planning maken
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Social Content Planner — Powered by Claude AI
+  </footer>
+
+  <script>
+    let currentData = null;
+    let formData = null;
+
+    // Platform selection toggle
+    document.querySelectorAll('.platform-option').forEach(label => {
+      label.addEventListener('click', () => {
+        const cb = label.querySelector('input');
+        // Small delay to let checkbox toggle first
+        setTimeout(() => {
+          label.classList.toggle('selected', cb.checked);
+        }, 0);
+      });
+    });
+
+    // Set default week to next Monday - Saturday
+    const today = new Date();
+    const nextMon = new Date(today);
+    nextMon.setDate(today.getDate() + ((8 - today.getDay()) % 7 || 7));
+    const nextSat = new Date(nextMon);
+    nextSat.setDate(nextMon.getDate() + 5);
+    const fmt = d => `${d.getDate()} ${['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]}`;
+    document.getElementById('week').value = `${fmt(nextMon)} - ${fmt(nextSat)} ${nextSat.getFullYear()}`;
+
+    // Form submit
+    document.getElementById('plannerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const platformen = [...document.querySelectorAll('input[name="platform"]:checked')].map(cb => cb.value);
+
+      if (platformen.length === 0) {
+        showError('Selecteer minstens 1 platform.');
+        return;
+      }
+
+      formData = {
+        activiteit: document.getElementById('activiteit').value,
+        why: document.getElementById('why').value,
+        thema: document.getElementById('thema').value,
+        week: document.getElementById('week').value,
+        tone: document.getElementById('tone').value,
+        platformen
+      };
+
+      // Show loading
+      document.getElementById('plannerForm').style.display = 'none';
+      document.getElementById('loading').classList.add('active');
+      document.getElementById('results').classList.remove('active');
+      hideError();
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Server error');
+        }
+
+        currentData = await res.json();
+        renderResults(currentData);
+      } catch (err) {
+        document.getElementById('plannerForm').style.display = 'block';
+        showError(err.message);
+      } finally {
+        document.getElementById('loading').classList.remove('active');
+      }
+    });
+
+    function renderResults(data) {
+      document.getElementById('resultsTitle').textContent =
+        `Weekplanning — ${formData.activiteit}`;
+
+      // Pillars
+      const pillarsEl = document.getElementById('pillars');
+      pillarsEl.innerHTML = (data.pillars || [])
+        .map(p => `<span class="pillar-tag">${p}</span>`)
+        .join('');
+
+      // Posts
+      const grid = document.getElementById('postsGrid');
+      grid.innerHTML = data.posts.map(post => `
+        <div class="post-card">
+          <div class="post-header">
+            <span class="post-day">${post.dag}</span>
+            <span class="post-time">${post.tijd}</span>
+            <span class="badge badge-platform">${post.platform}</span>
+            <span class="badge badge-format">${post.format}</span>
+            <span class="badge badge-pillar">${post.pillar}</span>
+          </div>
+          <div class="post-body">
+            <div class="post-section">
+              <div class="post-section-label">Hook</div>
+              <div class="post-hook">${post.hook}</div>
+            </div>
+            <div class="post-section">
+              <div class="post-section-label">Beschrijving</div>
+              <div class="post-beschrijving">${post.beschrijving}</div>
+            </div>
+            <div class="post-section">
+              <div class="post-section-label">Call-to-Action</div>
+              <div class="post-cta">${post.cta}</div>
+            </div>
+          </div>
+          <div class="post-meta">
+            <div class="post-meta-item">
+              <div class="post-section-label">Visuele Briefing</div>
+              <div>${post.visueel}</div>
+            </div>
+            <div class="post-meta-item">
+              <div class="post-section-label">Repurpose</div>
+              <div>${post.repurpose}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('results').classList.add('active');
+    }
+
+    // Download Excel
+    document.getElementById('downloadBtn').addEventListener('click', async () => {
+      if (!currentData) return;
+
+      const res = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          posts: currentData.posts,
+          activiteit: formData.activiteit,
+          week: formData.week
+        })
+      });
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Weekplanning_${formData.activiteit.replace(/\s+/g, '_')}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function resetForm() {
+      document.getElementById('plannerForm').style.display = 'block';
+      document.getElementById('results').classList.remove('active');
+      currentData = null;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg;
+      el.classList.add('active');
+    }
+
+    function hideError() {
+      document.getElementById('errorMsg').classList.remove('active');
+    }
+  </script>
+</body>
+</html>
